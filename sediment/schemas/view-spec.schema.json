@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sediment.local/schemas/view-spec.schema.json",
+  "title": "Sediment ViewSpec",
+  "description": "Declarative view generated for a frozen layer. Structural checks only; citation, binding, type, and grounding checks run in sediment-core (see docs/06-view-spec.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spec", "layer", "content_hash", "title", "summary", "datasets", "root"],
+  "properties": {
+    "spec": { "type": "string", "pattern": "^sediment\\.view/\\d+\\.\\d+$" },
+    "layer": { "$ref": "#/$defs/ulid" },
+    "content_hash": { "$ref": "#/$defs/hash" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "datasets": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/dataset" }
+    },
+    "root": { "$ref": "#/$defs/node" }
+  },
+  "$defs": {
+    "ulid": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "hash": { "type": "string", "pattern": "^b3:[0-9a-f]{64}$" },
+    "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+    "claimId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "columns", "rows"],
+      "properties": {
+        "id": { "$ref": "#/$defs/key" },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": { "$ref": "#/$defs/column" }
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": { "$ref": "#/$defs/row" }
+        }
+      }
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "type"],
+      "properties": {
+        "key": { "$ref": "#/$defs/key" },
+        "label": { "$ref": "#/$defs/label" },
+        "type": { "enum": ["string", "number", "date", "url", "enum", "latitude", "longitude", "place"] },
+        "unit": { "type": "string", "maxLength": 24 },
+        "values": {
+          "description": "Allowed values when type is enum.",
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 50
+        }
+      },
+      "if": { "properties": { "type": { "const": "enum" } } },
+      "then": { "required": ["values"] }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["values", "claims"],
+      "properties": {
+        "values": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "type": ["string", "number", "null"] }
+        },
+        "claims": {
+          "description": "Claim ids in the frozen layer that support this row. At least one is required.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/claimId" }
+        }
+      }
+    },
+
+    "node": {
+      "oneOf": [
+        { "$ref": "#/$defs/stack" },
+        { "$ref": "#/$defs/split" },
+        { "$ref": "#/$defs/tabs" },
+        { "$ref": "#/$defs/table" },
+        { "$ref": "#/$defs/timeline" },
+        { "$ref": "#/$defs/chart" },
+        { "$ref": "#/$defs/map" },
+        { "$ref": "#/$defs/cards" },
+        { "$ref": "#/$defs/comparison" },
+        { "$ref": "#/$defs/quote_list" },
+        { "$ref": "#/$defs/entity_graph" },
+        { "$ref": "#/$defs/markdown" },
+        { "$ref": "#/$defs/callout" }
+      ]
+    },
+    "children": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/node" }
+    },
+
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "children"],
+      "properties": {
+        "type": { "const": "stack" },
+        "label": { "$ref": "#/$defs/label" },
+        "children": { "$ref": "#/$defs/children" }
+      }
+    },
+    "split": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "children"],
+      "properties": {
+        "type": { "const": "split" },
+        "label": { "$ref": "#/$defs/label" },
+        "children": { "$ref": "#/$defs/children", "type": "array", "minItems": 2, "maxItems": 2 }
+      }
+    },
+    "tabs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "tabs"],
+      "properties": {
+        "type": { "const": "tabs" },
+        "label": { "$ref": "#/$defs/label" },
+        "tabs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "content"],
+            "properties": {
+              "label": { "$ref": "#/$defs/label" },
+              "content": { "$ref": "#/$defs/node" }
+            }
+          }
+        }
+      }
+    },
+
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "dataset", "columns"],
+      "properties": {
+        "type": { "const": "table" },
+        "label": { "$ref": "#/$defs/label" },
+        "dataset": { "$ref": "#/$defs/key" },
+        "columns": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/key" } },
+        "sort": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["column"],
+          "properties": {
+            "column": { "$ref": "#/$defs/key" },
+            "direction": { "enum": ["asc", "desc"] }
+          }
+        }
+      }
+    },
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "dataset", "date", "title"],
+      "properties": {
+        "type": { "const": "timeline" },
+        "label": { "$ref": "#/$defs/label" },
+        "dataset": { "$ref": "#/$defs/key" },
+        "date": { "$ref": "#/$defs/key" },
+        "end_date": { "$ref": "#/$defs/key" },
+        "title": { "$ref": "#/$defs/key" },
+        "detail": { "$ref": "#/$defs/key" },
+        "group": { "$ref": "#/$defs/key" }
+      }
+    },
+    "chart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "description", "mark", "dataset", "x", "y"],
+      "properties": {
+        "type": { "const": "chart" },
+        "label": { "$ref": "#/$defs/label" },
+        "description": {
+          "description": "Plain-language takeaway; used for VoiceOver and the AXChartDescriptor summary.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "mark": { "enum": ["bar", "line", "scatter"] },
+        "dataset": { "$ref": "#/$defs/key" },
+        "x": { "$ref": "#/$defs/key" },
+        "y": { "$ref": "#/$defs/key" },
+        "series": { "$ref": "#/$defs/key" }
+      }
+    },
+    "map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "dataset", "title"],
+      "properties": {
+        "type": { "const": "map" },
+        "label": { "$ref": "#/$defs/label" },
+        "dataset": { "$ref": "#/$defs/key" },
+        "title": { "$ref": "#/$defs/key" },
+        "latitude": { "$ref": "#/$defs/key" },
+        "longitude": { "$ref": "#/$defs/key" },
+        "place": { "$ref": "#/$defs/key" }
+      },
+      "anyOf": [
+        { "required": ["latitude", "longitude"] },
+        { "required": ["place"] }
+      ]
+    },
+    "cards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "dataset", "title", "fields"],
+      "properties": {
+        "type": { "const": "cards" },
+        "label": { "$ref": "#/$defs/label" },
+        "dataset": { "$ref": "#/$defs/key" },
+        "title": { "$ref": "#/$defs/key" },
+        "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/key" } }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "dataset", "item", "criteria"],
+      "properties": {
+        "type": { "const": "comparison" },
+        "label": { "$ref": "#/$defs/label" },
+        "dataset": { "$ref": "#/$defs/key" },
+        "item": { "$ref": "#/$defs/key" },
+        "criteria": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/key" } }
+      }
+    },
+    "quote_list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "claims"],
+      "properties": {
+        "type": { "const": "quote_list" },
+        "label": { "$ref": "#/$defs/label" },
+        "claims": { "type": "array", "minItems": 1, "maxItems": 40, "items": { "$ref": "#/$defs/claimId" } }
+      }
+    },
+    "entity_graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label"],
+      "properties": {
+        "type": { "const": "entity_graph" },
+        "label": { "$ref": "#/$defs/label" },
+        "focus": { "type": "string", "maxLength": 120 },
+        "max_nodes": { "type": "integer", "minimum": 2, "maximum": 80 }
+      }
+    },
+    "markdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "const": "markdown" },
+        "text": {
+          "description": "CommonMark without raw HTML; the renderer strips any HTML it finds.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
+    },
+    "callout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "tone", "text", "claims"],
+      "properties": {
+        "type": { "const": "callout" },
+        "tone": { "enum": ["info", "contested"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "claims": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/claimId" } }
+      }
+    }
+  }
+}

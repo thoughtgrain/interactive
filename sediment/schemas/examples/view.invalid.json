@@ -1,0 +1,11 @@
+{
+  "spec": "sediment.view/0.1",
+  "layer": "01J8Z3K4M5N6P7Q8R9S0T1V2W3",
+  "content_hash": "b3:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "title": "Bad view",
+  "summary": "Should fail: uncited row, a style field, and a chart with no description.",
+  "datasets": [
+    { "id": "d", "columns": [{ "key": "x", "label": "X", "type": "number" }], "rows": [{ "values": { "x": 1 }, "claims": [] }] }
+  ],
+  "root": { "type": "chart", "label": "C", "mark": "bar", "dataset": "d", "x": "x", "y": "x", "color": "#ff00ff" }
+}

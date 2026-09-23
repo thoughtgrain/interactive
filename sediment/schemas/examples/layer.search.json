@@ -1,0 +1,46 @@
+{
+  "id": "01J8Z3K4M5N6P7Q8R9S0T1V2W3",
+  "op": {
+    "kind": "search",
+    "params": { "query": "How did the 1906 San Francisco earthquake affect insurers?" },
+    "inputs": [],
+    "model": "mlx-community/Qwen2.5-7B-Instruct-4bit@main#q4",
+    "seed": 1906
+  },
+  "op_key": "b3:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "status": "complete",
+  "content_hash": "b3:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "frozen": { "at": "2026-09-23T18:00:00Z", "views": ["view-1"] },
+  "findings": [
+    {
+      "kind": "source",
+      "id": "s1",
+      "url": "https://example.org/1906-insurance",
+      "title": "Insurance and the 1906 fire",
+      "fetched_at": "2026-09-23T17:58:00Z",
+      "blob": "b3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    { "kind": "chunk", "id": "k1", "source": "s1", "blob": "b3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+    {
+      "kind": "claim",
+      "id": "c1",
+      "text": "Insured losses from the 1906 fire totaled roughly $235 million.",
+      "key": "ins-loss-total-1906",
+      "evidence": [{ "blob": "b3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "start": 120, "end": 212 }],
+      "confidence": 0.8,
+      "stance": "add"
+    },
+    {
+      "kind": "claim",
+      "id": "c2",
+      "text": "At least 14 insurers failed or withdrew after the 1906 fire.",
+      "key": "insurer-failures-1906",
+      "evidence": [{ "blob": "b3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "start": 300, "end": 371 }],
+      "stance": "add"
+    }
+  ],
+  "egress": [
+    { "at": "2026-09-23T17:58:00Z", "method": "GET", "url": "https://example.org/1906-insurance", "status": 200, "bytes": 48213, "blob": "b3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "decision": "allowed" }
+  ],
+  "meta": { "title": "1906 quake: insurers", "created_at": "2026-09-23T17:57:00Z", "origin_branch": "main" }
+}

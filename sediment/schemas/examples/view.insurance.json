@@ -1,0 +1,29 @@
+{
+  "spec": "sediment.view/0.1",
+  "layer": "01J8Z3K4M5N6P7Q8R9S0T1V2W3",
+  "content_hash": "b3:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "title": "1906 earthquake: insurance fallout",
+  "summary": "Headline figures on insured losses and insurer failures after the 1906 fire.",
+  "datasets": [
+    {
+      "id": "figures",
+      "columns": [
+        { "key": "metric", "label": "Metric", "type": "string" },
+        { "key": "value", "label": "Value", "type": "number" },
+        { "key": "unit", "label": "Unit", "type": "enum", "values": ["USD", "count"] }
+      ],
+      "rows": [
+        { "values": { "metric": "Insured losses", "value": 235000000, "unit": "USD" }, "claims": ["c1"] },
+        { "values": { "metric": "Insurers failed or withdrew", "value": 14, "unit": "count" }, "claims": ["c2"] }
+      ]
+    }
+  ],
+  "root": {
+    "type": "stack",
+    "children": [
+      { "type": "markdown", "text": "Two figures anchor this layer. Both come from a single source, so treat them as **provisional** until corroborated." },
+      { "type": "table", "label": "Headline figures", "dataset": "figures", "columns": ["metric", "value", "unit"] },
+      { "type": "quote_list", "label": "What the source says", "claims": ["c1", "c2"] }
+    ]
+  }
+}

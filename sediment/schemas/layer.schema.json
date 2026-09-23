@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sediment.local/schemas/layer.schema.json",
+  "title": "Sediment Layer",
+  "description": "Serialized form of one layer (export format and FFI payload). Semantics in docs/03-layer-model.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "op", "op_key", "status", "findings", "meta"],
+  "properties": {
+    "id": { "$ref": "#/$defs/ulid" },
+    "op": { "$ref": "#/$defs/operation" },
+    "op_key": { "$ref": "#/$defs/hash" },
+    "status": { "enum": ["pending", "running", "complete", "stale", "failed"] },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "content_hash": { "$ref": "#/$defs/hash" },
+    "frozen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at"],
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "views": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "egress": { "type": "array", "items": { "$ref": "#/$defs/request" } },
+    "group_id": { "type": "string" },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "created_at", "origin_branch"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "origin_branch": { "type": "string" },
+        "error": { "type": "string" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "complete" } } },
+      "then": { "required": ["content_hash"] }
+    },
+    {
+      "if": { "required": ["frozen"] },
+      "then": { "properties": { "status": { "const": "complete" } }, "required": ["content_hash"] }
+    }
+  ],
+  "$defs": {
+    "ulid": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "hash": { "type": "string", "pattern": "^b3:[0-9a-f]{64}$" },
+
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "params", "inputs"],
+      "properties": {
+        "kind": { "enum": ["search", "fetch", "capture", "drive", "note", "synthesize", "transform"] },
+        "params": { "type": "object" },
+        "inputs": { "type": "array", "items": { "$ref": "#/$defs/ulid" }, "uniqueItems": true },
+        "model": {
+          "description": "repo@revision#quantization",
+          "type": "string",
+          "pattern": "^[^@#\\s]+@[^@#\\s]+#[^@#\\s]+$"
+        },
+        "seed": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "finding": {
+      "oneOf": [
+        { "$ref": "#/$defs/source" },
+        { "$ref": "#/$defs/chunk" },
+        { "$ref": "#/$defs/claim" },
+        { "$ref": "#/$defs/entity" },
+        { "$ref": "#/$defs/relation" },
+        { "$ref": "#/$defs/note" },
+        { "$ref": "#/$defs/capture" }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "url", "blob"],
+      "properties": {
+        "kind": { "const": "source" },
+        "id": { "type": "string" },
+        "url": { "type": "string" },
+        "title": { "type": "string" },
+        "fetched_at": { "type": "string", "format": "date-time" },
+        "blob": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "chunk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "source", "blob"],
+      "properties": {
+        "kind": { "const": "chunk" },
+        "id": { "type": "string" },
+        "source": { "type": "string" },
+        "blob": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blob", "start", "end"],
+      "properties": {
+        "blob": { "$ref": "#/$defs/hash" },
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "stance": {
+      "oneOf": [
+        { "const": "add" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "target"],
+          "properties": {
+            "mode": { "enum": ["annotates", "supersedes", "contests"] },
+            "target": {
+              "description": "layer_id/claim_id",
+              "type": "string",
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}/.+$"
+            }
+          }
+        }
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "text", "key", "evidence", "stance"],
+      "properties": {
+        "kind": { "const": "claim" },
+        "id": { "type": "string" },
+        "text": { "type": "string", "minLength": 1 },
+        "key": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "stance": { "$ref": "#/$defs/stance" },
+        "asserted_by_user": { "type": "boolean" }
+      },
+      "if": { "not": { "properties": { "asserted_by_user": { "const": true } }, "required": ["asserted_by_user"] } },
+      "then": { "properties": { "evidence": { "type": "array", "minItems": 1 } } }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "name", "entity_type"],
+      "properties": {
+        "kind": { "const": "entity" },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "entity_type": { "type": "string" },
+        "attributes": { "type": "object" },
+        "claims": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "from", "to", "label", "claims"],
+      "properties": {
+        "kind": { "const": "relation" },
+        "id": { "type": "string" },
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "label": { "type": "string" },
+        "claims": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "text"],
+      "properties": {
+        "kind": { "const": "note" },
+        "id": { "type": "string" },
+        "text": { "type": "string" }
+      }
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "image", "ocr_text"],
+      "properties": {
+        "kind": { "const": "capture" },
+        "id": { "type": "string" },
+        "image": { "$ref": "#/$defs/hash" },
+        "ocr_text": { "$ref": "#/$defs/hash" },
+        "description": { "type": "string" },
+        "window_title": { "type": "string" },
+        "app_bundle_id": { "type": "string" }
+      }
+    },
+
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "method", "url", "decision"],
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "method": { "enum": ["GET", "HEAD", "POST"] },
+        "url": { "type": "string" },
+        "status": { "type": "integer" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "blob": { "$ref": "#/$defs/hash" },
+        "decision": { "enum": ["allowed", "denied", "replayed"] }
+      }
+    }
+  }
+}
